@@ -198,8 +198,7 @@ document.addEventListener("DOMContentLoaded", function() {
 /*=============== LOADING ===============*/
 document.addEventListener("DOMContentLoaded", function() {
   const preloader = document.getElementById('preloader');
-  const progressBar = document.getElementById('progressBar');
-  const progressText = document.getElementById('progressText');
+  const titleFill = document.getElementById('titleFill');
 
   const waitForImage = (img) => {
     if (!img) return Promise.resolve();
@@ -233,12 +232,17 @@ document.addEventListener("DOMContentLoaded", function() {
     imagesReady = true;
   });
 
-  if (preloader && progressBar && progressText) {
+  if (preloader && titleFill) {
     let currentProgress = 0;
 
+    const setProgress = (value) => {
+      const pos = 100 - value;
+      titleFill.style.webkitMaskPosition = `${pos}% 0`;
+      titleFill.style.maskPosition = `${pos}% 0`;
+    };
+
     const finishPreloader = () => {
-      progressBar.style.width = '100%';
-      progressText.textContent = '100%';
+      setProgress(100);
 
       setTimeout(function() {
         // 1. Kích hoạt hiệu ứng "Out" của màn hình Loading
@@ -257,16 +261,15 @@ document.addEventListener("DOMContentLoaded", function() {
         setTimeout(function() {
           preloader.style.display = 'none';
         }, 1200);
-      }, 300);
+      }, 320);
     };
 
     const loadingInterval = setInterval(function() {
       if (!imagesReady) {
-        if (currentProgress < 95) {
-          const step = currentProgress < 70 ? Math.floor(Math.random() * 10) + 2 : 1;
-          currentProgress = Math.min(95, currentProgress + step);
-          progressBar.style.width = currentProgress + '%';
-          progressText.textContent = currentProgress + '%';
+        if (currentProgress < 92) {
+          const step = currentProgress < 68 ? Math.floor(Math.random() * 10) + 2 : 1;
+          currentProgress = Math.min(92, currentProgress + step);
+          setProgress(currentProgress);
         }
         return;
       }
@@ -278,8 +281,7 @@ document.addEventListener("DOMContentLoaded", function() {
         clearInterval(loadingInterval);
         finishPreloader();
       } else {
-        progressBar.style.width = currentProgress + '%';
-        progressText.textContent = currentProgress + '%';
+        setProgress(currentProgress);
       }
     }, 35);
   } else {
@@ -289,7 +291,6 @@ document.addEventListener("DOMContentLoaded", function() {
     });
   }
 });
-
 
 /*=============== CHẶN XEM SOURCE ===============*/
 // 1. Chặn Chuột phải (Để ẩn menu "Inspect/Kiểm tra" và "View Source/Xem nguồn")
