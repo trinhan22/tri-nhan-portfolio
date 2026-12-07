@@ -525,16 +525,18 @@ left: 0;
   width: 220px;
  }
 
- .about__shadow{
+.about__shadow{
   width: 100%;
   height: 258px;
   position: absolute;
+  left: 0;
   bottom: 1rem;
   z-index: 1;
-  background: linear-gradient(180 deg,
+  pointer-events: none;
+  background: linear-gradient(180deg,
                        hsla(240, 100%, 2%, 0) 60%,
-                       var(--body-color)  95%);
- }
+                       hsl(240, 100%, 2%) 90%);
+}
 
 
 /*=============== PROJECTS ===============*/
@@ -1232,7 +1234,11 @@ transition: rotate  .4s ;
     justify-content: center;
   }
 
-  .about__data,
+  .about__data {
+    position: relative;
+    z-index: 2;
+  }
+
   .about__data .section__title{
     text-align: center;
   }
@@ -1438,7 +1444,11 @@ transition: rotate  .4s ;
 .about__shadow{
   height: 600px;
   bottom: 0;
+  background: linear-gradient(180deg,
+              hsla(240, 100%, 2%, 0) 60%,
+              hsl(240, 100%, 2%) 95%);
 }
+
  .projects{
   padding-block: 9rem 4rem;
  }

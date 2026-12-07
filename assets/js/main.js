@@ -200,40 +200,83 @@ document.addEventListener("DOMContentLoaded", function() {
   const preloader = document.getElementById('preloader');
   const progressBar = document.getElementById('progressBar');
   const progressText = document.getElementById('progressText');
-  
+
+  const waitForImage = (img) => {
+    if (!img) return Promise.resolve();
+
+    const decodeSafe = () =>
+      typeof img.decode === 'function' ? img.decode().catch(() => {}) : Promise.resolve();
+
+    if (img.complete) {
+      return img.naturalWidth > 0 ? decodeSafe() : Promise.resolve();
+    }
+
+    return new Promise((resolve) => {
+      const done = () => {
+        img.removeEventListener('load', onLoad);
+        img.removeEventListener('error', onError);
+        resolve();
+      };
+      const onLoad = () => decodeSafe().then(done);
+      const onError = () => done();
+
+      img.addEventListener('load', onLoad, { once: true });
+      img.addEventListener('error', onError, { once: true });
+    });
+  };
+
+  const homePerfil = document.querySelector('.home__perfil');
+  const aboutPerfil = document.querySelector('.about__perfil');
+
+  let imagesReady = false;
+  Promise.all([waitForImage(homePerfil), waitForImage(aboutPerfil)]).then(() => {
+    imagesReady = true;
+  });
+
   if (preloader && progressBar && progressText) {
     let currentProgress = 0;
-    
-    let loadingInterval = setInterval(function() {
-      currentProgress += Math.floor(Math.random() * 12) + 2; 
-      
+
+    const finishPreloader = () => {
+      progressBar.style.width = '100%';
+      progressText.textContent = '100%';
+
+      setTimeout(function() {
+        // 1. Kích hoạt hiệu ứng "Out" của màn hình Loading
+        preloader.classList.add('loaded');
+
+        // 2. Mở khóa cuộn trang và kích hoạt hiệu ứng "In" cho nội dung Website
+        document.body.classList.remove('is-loading');
+        document.body.classList.add('is-loaded');
+
+        // 3. Kích hoạt chuỗi hiệu ứng Hero hòa nhịp ngay khi màn che vừa kéo lên
+        setTimeout(function() {
+          window.dispatchEvent(new CustomEvent('preloaderFinished'));
+        }, 650);
+
+        // 4. Dọn dẹp hoàn toàn preloader khỏi DOM sau 1.2 giây
+        setTimeout(function() {
+          preloader.style.display = 'none';
+        }, 1200);
+      }, 300);
+    };
+
+    const loadingInterval = setInterval(function() {
+      if (!imagesReady) {
+        if (currentProgress < 95) {
+          const step = currentProgress < 70 ? Math.floor(Math.random() * 10) + 2 : 1;
+          currentProgress = Math.min(95, currentProgress + step);
+          progressBar.style.width = currentProgress + '%';
+          progressText.textContent = currentProgress + '%';
+        }
+        return;
+      }
+
+      currentProgress += Math.floor(Math.random() * 12) + 4;
+
       if (currentProgress >= 100) {
         currentProgress = 100;
         clearInterval(loadingInterval);
-        
-        progressBar.style.width = '100%';
-        progressText.textContent = '100%';
-        
-        setTimeout(function() {
-          // 1. Kích hoạt hiệu ứng "Out" của màn hình Loading
-          preloader.classList.add('loaded');
-          
-          // 2. Mở khóa cuộn trang và kích hoạt hiệu ứng "In" cho nội dung Website
-          document.body.classList.remove('is-loading');
-          document.body.classList.add('is-loaded');
-
-          // 3. Kích hoạt chuỗi hiệu ứng Hero hòa nhịp ngay khi màn che vừa kéo lên
-          setTimeout(function() {
-            window.dispatchEvent(new CustomEvent('preloaderFinished'));
-          }, 650);
-          
-          // 4. Dọn dẹp hoàn toàn preloader khỏi DOM sau 1.2 giây
-          setTimeout(function() {
-            preloader.style.display = 'none';
-          }, 1200);
-          
-        }, 300);
-        
+        finishPreloader();
       } else {
         progressBar.style.width = currentProgress + '%';
         progressText.textContent = currentProgress + '%';
@@ -241,7 +284,9 @@ document.addEventListener("DOMContentLoaded", function() {
     }, 35);
   } else {
     // Fallback if preloader is absent
-    window.dispatchEvent(new CustomEvent('preloaderFinished'));
+    Promise.all([waitForImage(homePerfil), waitForImage(aboutPerfil)]).then(() => {
+      window.dispatchEvent(new CustomEvent('preloaderFinished'));
+    });
   }
 });
 
