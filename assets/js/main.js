@@ -296,6 +296,189 @@ document.addEventListener('keydown', function(e) {
 
 
 /* Hide custom cursor on links */
+const cursor = document.querySelector('.cursor');
+
+if (cursor) {
+  let mouseX = -100;
+  let mouseY = -100;
+  let currentX = -100;
+  let currentY = -100;
+  let velX = 0;
+  let velY = 0;
+  let currentAngle = 0;
+  let driftPhase = 0;
+  let isCursorInitialized = false;
+  let activeLink = null;
+
+  const linkSelector = 'a, button, .custom-play-btn, .swiper-pagination-bullet';
+  const imageSelector = 'img';
+  const contrastSelector = 'h1, h2, h3, h4, p, span, b, i, address, .projects__card, .work__card, .services__card, .testimonials__card, .services__skill';
+
+  const imageCanvasCache = new WeakMap();
+
+  const isOpaqueImagePixel = (img, clientX, clientY) => {
+    if (!img.complete || img.naturalWidth === 0 || img.naturalHeight === 0) {
+      return false;
+    }
+
+    const rect = img.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return false;
+
+    const relX = (clientX - rect.left) / rect.width;
+    const relY = (clientY - rect.top) / rect.height;
+    if (relX < 0 || relX > 1 || relY < 0 || relY > 1) return false;
+
+    let cached = imageCanvasCache.get(img);
+    if (!cached) {
+      try {
+        const maxDim = 300;
+        const ratio = Math.min(1, maxDim / Math.max(img.naturalWidth, img.naturalHeight));
+        const w = Math.max(1, Math.round(img.naturalWidth * ratio));
+        const h = Math.max(1, Math.round(img.naturalHeight * ratio));
+
+        const offscreen = document.createElement('canvas');
+        offscreen.width = w;
+        offscreen.height = h;
+        const ctx = offscreen.getContext('2d', { willReadFrequently: true });
+        ctx.drawImage(img, 0, 0, w, h);
+
+        ctx.getImageData(0, 0, 1, 1);
+        cached = { ctx, width: w, height: h };
+        imageCanvasCache.set(img, cached);
+      } catch {
+        cached = { tainted: true };
+        imageCanvasCache.set(img, cached);
+      }
+    }
+
+    if (cached.tainted) return true;
+
+    let imgX = relX;
+    let imgY = relY;
+
+    if (getComputedStyle(img).objectFit === 'cover') {
+      const imgAspect = img.naturalWidth / img.naturalHeight;
+      const boxAspect = rect.width / rect.height;
+      if (imgAspect > boxAspect) {
+        const scale = boxAspect / imgAspect;
+        imgX = (relX - 0.5) * scale + 0.5;
+      } else {
+        const scale = imgAspect / boxAspect;
+        imgY = (relY - 0.5) * scale + 0.5;
+      }
+    }
+
+    const px = Math.min(cached.width - 1, Math.max(0, Math.floor(imgX * cached.width)));
+    const py = Math.min(cached.height - 1, Math.max(0, Math.floor(imgY * cached.height)));
+    const alpha = cached.ctx.getImageData(px, py, 1, 1).data[3];
+
+    return alpha > 20;
+  };
+
+  // Loose damped-spring physics + gentle ambient drift for fluid, organic motion
+  const stiffness = 0.048;
+  const damping = 0.78;
+
+  const renderCursor = () => {
+    driftPhase += 0.025;
+
+    let targetX = mouseX;
+    let targetY = mouseY;
+
+    if (activeLink && activeLink.isConnected) {
+      const rect = activeLink.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        const linkCenterX = rect.left + rect.width / 2;
+        const linkCenterY = rect.top + rect.height / 2;
+        targetX = mouseX + (linkCenterX - mouseX) * 0.45;
+        targetY = mouseY + (linkCenterY - mouseY) * 0.45;
+      }
+    } else if (isCursorInitialized) {
+      targetX += Math.sin(driftPhase) * 6;
+      targetY += Math.cos(driftPhase * 0.85) * 6;
+    }
+
+    velX = (velX + (targetX - currentX) * stiffness) * damping;
+    velY = (velY + (targetY - currentY) * stiffness) * damping;
+
+    currentX += velX;
+    currentY += velY;
+
+    const speed = Math.hypot(velX, velY);
+    if (speed > 0.3) {
+      currentAngle = Math.atan2(velY, velX || 0);
+    }
+
+    const stretch = Math.min(speed * 0.014, 0.28);
+    const breathe = Math.sin(driftPhase * 1.1) * 0.035;
+    const scaleX = 1 + stretch + breathe;
+    const scaleY = 1 - stretch * 0.55 - breathe * 0.5;
+
+    cursor.style.transform = `translate3d(${currentX}px, ${currentY}px, 0) translate(-50%, -50%) rotate(${currentAngle}rad) scale(${scaleX}, ${scaleY})`;
+
+    requestAnimationFrame(renderCursor);
+  };
+
+  requestAnimationFrame(renderCursor);
+
+  const updateCursorState = (x, y) => {
+    if (!isCursorInitialized) return;
+
+    const stack = document.elementsFromPoint(x, y);
+    let foundLink = null;
+    let foundImage = false;
+    let foundElement = false;
+
+    for (const el of stack) {
+      if (el === cursor) continue;
+
+      if (!foundLink) {
+        const link = el.closest(linkSelector);
+        if (link) foundLink = link;
+      }
+
+      if (!foundImage && el.matches(imageSelector) && isOpaqueImagePixel(el, x, y)) {
+        foundImage = true;
+      }
+
+      if (!foundElement && el.closest(contrastSelector)) {
+        foundElement = true;
+      }
+    }
+
+    activeLink = foundLink;
+    cursor.classList.toggle('cursor-hide', Boolean(activeLink));
+    cursor.classList.toggle('cursor-contrast', !activeLink && (foundImage || foundElement));
+  };
+
+  window.addEventListener('mousemove', (e) => {
+    mouseX = e.clientX;
+    mouseY = e.clientY;
+
+    if (!isCursorInitialized) {
+      currentX = mouseX;
+      currentY = mouseY;
+      velX = 0;
+      velY = 0;
+      cursor.classList.add('cursor-visible');
+      isCursorInitialized = true;
+    }
+
+    updateCursorState(mouseX, mouseY);
+  });
+
+  window.addEventListener('scroll', () => {
+    updateCursorState(mouseX, mouseY);
+  }, { passive: true });
+
+  document.addEventListener('mouseleave', () => {
+    activeLink = null;
+    velX = 0;
+    velY = 0;
+    cursor.classList.remove('cursor-visible', 'cursor-hide', 'cursor-contrast');
+    isCursorInitialized = false;
+  });
+}
 
 /*=============== SCROLL REVEAL ANIMATION ===============*/
 document.addEventListener('DOMContentLoaded', () => {

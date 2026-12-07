@@ -182,6 +182,60 @@ img {
 }
 
 /*=============== CUSTOM CURSOR ===============*/
+.cursor {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 99999;
+  width: 56px;
+  height: 56px;
+  border: none;
+  border-radius: 50%;
+  background-color: hsla(var(--hue), 95%, 60%, 0.78);
+  box-shadow:
+    0 0 26px hsla(var(--hue), 95%, 56%, 0.65),
+    0 0 56px hsla(var(--hue), 95%, 52%, 0.34),
+    inset 0 0 14px hsla(var(--hue), 100%, 84%, 0.4);
+  filter: blur(0.6px);
+  pointer-events: none;
+  transform: translate3d(-100px, -100px, 0) translate(-50%, -50%);
+  transition:
+    width 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.3s ease,
+    box-shadow 0.3s ease,
+    filter 0.3s ease,
+    opacity 0.28s ease;
+  opacity: 0;
+  will-change: transform, width, height, opacity;
+}
+
+.cursor.cursor-visible {
+  opacity: 1;
+}
+
+/* Orange-based contrast effect when hovering over elements and opaque PNG pixels */
+.cursor.cursor-contrast {
+  mix-blend-mode: difference;
+  background-color: hsla(var(--hue), 95%, 56%, 0.95);
+  box-shadow:
+    0 0 24px hsla(var(--hue), 95%, 56%, 0.55),
+    inset 0 0 10px hsla(var(--hue), 100%, 75%, 0.3);
+  filter: blur(0px);
+}
+
+/* Shrink toward link and then disappear */
+.cursor.cursor-hide {
+  width: 0;
+  height: 0;
+  opacity: 0;
+  box-shadow: 0 0 0 hsla(var(--hue), 95%, 56%, 0);
+  transition:
+    width 0.28s cubic-bezier(0.4, 0, 0.2, 1),
+    height 0.28s cubic-bezier(0.4, 0, 0.2, 1),
+    box-shadow 0.28s ease,
+    opacity 0.16s ease 0.12s;
+}
 
 
 /* Hide the custom cursor */
@@ -1803,4 +1857,10 @@ body.is-loaded .header {
     font-size: 1.5rem;
   }
 }
+
 /* Custom cursor is hidden for mobile devices */
+@media (hover: none) and (pointer: coarse) {
+  .cursor {
+    display: none;
+  }
+}
