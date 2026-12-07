@@ -316,12 +316,13 @@ img {
 
 .home{
   position: relative;
+  padding-top: 5.5rem;
 }
 
 .home__container {
   position: relative;
-  padding-top: 4rem;
-  row-gap: 3rem;
+  padding-top: 2rem;
+  row-gap: 2.5rem;
 }
 
 .home__greeting {
@@ -1289,9 +1290,9 @@ transition: rotate  .4s ;
 /* For large devices */
 
 @media screen and (min-width: 1150px){
-  .container{
-    margin-inline: auto;
-  }
+.container{
+  margin-inline: auto;
+}
 
 .section{
   padding-block: 7rem, 2rem;
@@ -1320,46 +1321,51 @@ transition: rotate  .4s ;
   column-gap: 5.5rem;
 }
 
+.home{
+  padding-block: 5rem 1.5rem;
+}
+
 .home__container{
   width: initial;
-  padding-top: 3rem;
+  padding-top: .75rem;
 }
 
 .home__perfil{
-  width: 600px;
+  width: min(560px, 68vh);
 }
 
 .home__image .blob-animate{
-  width: 450px;
-  height: 450px;
+  width: min(450px, 52vh);
+  height: min(450px, 52vh);
   bottom: 2rem;
   filter: blur(50px);
 }
 
 .home__shadow{
   width: 700px;
-  height: 700px;
+  height: 375px;
   left: 0;
   right: 0;
+  bottom: 0;
   margin-inline: auto;
-  background: linear-gradient(180 deg,
+  background: linear-gradient(180deg,
               hsla(240, 100%, 2%, 0) 60%,
               hsl(240, 100%, 2%) 95%);
 }
 
 .home__data{
   position: absolute;
-  top: 12rem;
+  top: 9.5rem;
   left: 3rem;
   z-index: 2;
 }
 
 .home__info{
-  top: 12rem;
+  top: 9.5rem;
   right: 1rem;
   bottom: initial;
-
 }
+
 .home__split{
   font-size: var(--h2-font-size);
 }
@@ -1373,19 +1379,23 @@ transition: rotate  .4s ;
   font-size: var(--biggest-font-size);
   transform: translateY(-1.5rem);
 }
-  .home__social{
-    bottom: 3rem;
-    row-gap: 1.5rem;
-  }
 
-  .home__social-link{
-    font-size: 1.5rem;
-  }
-  .home__cv{
-    font-size: var(--normal-font-size);
-    rotate: 0deg;
-    right: 0;
-  }
+.home__social{
+  bottom: 4rem;
+  row-gap: 1.5rem;
+}
+
+.home__social-link{
+  font-size: 1.5rem;
+}
+
+.home__cv{
+  font-size: var(--normal-font-size);
+  rotate: 0deg;
+  right: 0;
+  bottom: 3.5rem;
+}
+
 .about__container{
   grid-template-columns: repeat(2, 500px);
   align-items: center;
