@@ -29,14 +29,12 @@ animate(chars2, {
 
 /*=============== SWIPER PROJECTS ===============*/
 const swiperProjects = new Swiper('.projects__swiper', {
- 
   loop: true,
   spaceBetween: 24,
-  slidesPerView: 'auto',
+  slidesPerView: 3,
   grabCursor: true,
   speed: 600,
 
-  
   pagination: {
     el: '.swiper-pagination',
     clickable: true,
@@ -45,8 +43,23 @@ const swiperProjects = new Swiper('.projects__swiper', {
   autoplay: {
     delay: 3000,
     disableOnInteraction: false,
+  },
+
+  breakpoints: {
+    0: {
+      slidesPerView: 1,
+      spaceBetween: 16,
+    },
+    768: {
+      slidesPerView: 2,
+      spaceBetween: 20,
+    },
+    1150: {
+      slidesPerView: 3,
+      spaceBetween: 24,
+    },
   }
-})
+});
 
 
 /*=============== WORK TABS ===============*/
@@ -201,7 +214,6 @@ document.addEventListener("DOMContentLoaded", function() {
     let currentProgress = 0;
     
     let loadingInterval = setInterval(function() {
-      // Nhảy số ngẫu nhiên cho cảm giác chân thực
       currentProgress += Math.floor(Math.random() * 12) + 2; 
       
       if (currentProgress >= 100) {
@@ -218,19 +230,27 @@ document.addEventListener("DOMContentLoaded", function() {
           // 2. Mở khóa cuộn trang và kích hoạt hiệu ứng "In" cho nội dung Website
           document.body.classList.remove('is-loading');
           document.body.classList.add('is-loaded');
+
+          // 3. Kích hoạt chuỗi hiệu ứng Hero hòa nhịp ngay khi màn che vừa kéo lên
+          setTimeout(function() {
+            window.dispatchEvent(new CustomEvent('preloaderFinished'));
+          }, 650);
           
-          // 3. Dọn dẹp hoàn toàn preloader khỏi DOM sau 1.2 giây để trả lại không gian tương tác
+          // 4. Dọn dẹp hoàn toàn preloader khỏi DOM sau 1.2 giây
           setTimeout(function() {
             preloader.style.display = 'none';
           }, 1200);
           
-        }, 300); // Ngừng lại 1 tích tắc ở 100% rồi mới chạy
+        }, 300);
         
       } else {
         progressBar.style.width = currentProgress + '%';
         progressText.textContent = currentProgress + '%';
       }
     }, 35);
+  } else {
+    // Fallback if preloader is absent
+    window.dispatchEvent(new CustomEvent('preloaderFinished'));
   }
 });
 
@@ -278,3 +298,160 @@ document.addEventListener('keydown', function(e) {
 /* Hide custom cursor on links */
 
 /*=============== SCROLL REVEAL ANIMATION ===============*/
+document.addEventListener('DOMContentLoaded', () => {
+  const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (prefersReducedMotion) return;
+
+  const DURATION_SEC = 1.15; // Matches --reveal-duration (1.15s)
+  const HALF_DURATION_SEC = DURATION_SEC / 2; // 0.575s (50% overlap point)
+
+  const setupReveal = (el, directionClass, delaySec = 0) => {
+    if (!el) return null;
+    el.classList.add('reveal-item', directionClass);
+    el.style.setProperty('--reveal-delay', `${delaySec}s`);
+    return el;
+  };
+
+  const revealElement = (el) => {
+    if (!el || el.classList.contains('is-revealed')) return;
+    el.classList.add('is-revealed');
+  };
+
+  /*------------------------------------------------------------------
+    1. HERO SECTION — SMOOTH SEQUENTIAL & OVERLAPPING ENTRANCE
+  ------------------------------------------------------------------*/
+  // 1. Profile image (top -> bottom)
+  const heroPerfil = setupReveal(document.querySelector('.home__perfil'), 'reveal-from-top', 0);
+
+  // 2. Intro text ("Hello, I'm Nguyễn Trí Nhân") (bottom -> top, overlaps at 50% of profile image)
+  const heroData   = setupReveal(document.querySelector('.home__data'), 'reveal-from-bottom', HALF_DURATION_SEC);
+
+  // 3. Professional title ("Creative Producer & Designer") (bottom -> top, identical fade-in to heroData)
+  const heroInfo   = setupReveal(document.querySelector('.home__info'), 'reveal-from-bottom', HALF_DURATION_SEC * 2);
+
+  // 4. Social icons & "View More" (top -> bottom, overlaps at 50% of Professional title)
+  const heroSocial = setupReveal(document.querySelector('.home__social'), 'reveal-from-top', HALF_DURATION_SEC * 3);
+  const heroCv     = setupReveal(document.querySelector('.home__cv'), 'reveal-from-top', HALF_DURATION_SEC * 3);
+
+  const triggerHeroSequence = () => {
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        [heroPerfil, heroData, heroInfo, heroSocial, heroCv].forEach(revealElement);
+      });
+    });
+  };
+
+  window.addEventListener('preloaderFinished', triggerHeroSequence, { once: true });
+
+  /*------------------------------------------------------------------
+    2. SCROLL-TRIGGERED SECTIONS (Waits until section is clearly in view)
+  ------------------------------------------------------------------*/
+  const observedTargets = [];
+
+  const registerObserverTarget = (triggerEl, itemsToReveal) => {
+    const validItems = itemsToReveal.filter(Boolean);
+    if (!triggerEl || !validItems.length) return;
+    observedTargets.push({ triggerEl, itemsToReveal: validItems });
+  };
+
+  // --- SECTION 2: ABOUT ---
+  const aboutSection = document.querySelector('#about');
+  const aboutPerfil  = setupReveal(document.querySelector('.about__image'), 'reveal-from-right', 0.1);
+  const aboutData    = setupReveal(document.querySelector('.about__data'), 'reveal-from-left', 0.25);
+  registerObserverTarget(aboutSection, [aboutPerfil, aboutData]);
+
+  // --- SECTION 3: PROJECTS ---
+  const projectsSection = document.querySelector('#projects');
+  const projectsTitle   = setupReveal(document.querySelector('#projects .section__title'), 'reveal-from-top', 0);
+  const projectCards    = Array.from(document.querySelectorAll('#projects .projects__card'));
+  const projectItems    = [projectsTitle];
+
+  projectCards.forEach((card, index) => {
+    const staggerDelay = 0.2 + (index % 3) * 0.22;
+    projectItems.push(setupReveal(card, 'reveal-from-top', staggerDelay));
+  });
+  registerObserverTarget(projectsSection, projectItems);
+
+  // --- SECTION 4: WORK EXPERIENCE ---
+  const workSection = document.querySelector('.work.section');
+  const workTitle   = setupReveal(document.querySelector('.work .section__title'), 'reveal-from-top', 0);
+  const workTabs    = setupReveal(document.querySelector('.work__tabs'), 'reveal-from-top', 0.2);
+  const workCards   = Array.from(document.querySelectorAll('.work__area .work__card'));
+  const workItems   = [workTitle, workTabs];
+
+  workCards.forEach((card, index) => {
+    const staggerDelay = 0.35 + (index % 4) * 0.18;
+    workItems.push(setupReveal(card, 'reveal-from-top', staggerDelay));
+  });
+  registerObserverTarget(workSection, workItems);
+
+  // --- SECTION 5: SERVICES ---
+  const servicesSection = document.querySelector('.services.section');
+  const servicesTitle   = setupReveal(document.querySelector('.services .section__title'), 'reveal-from-top', 0);
+  const serviceCards    = document.querySelectorAll('.services__container .services__card');
+  const designerCard    = setupReveal(serviceCards[0], 'reveal-from-top', 0.2);
+  const videoProdCard   = setupReveal(serviceCards[1], 'reveal-from-top', 0.2 + HALF_DURATION_SEC);
+  registerObserverTarget(servicesSection, [servicesTitle, designerCard, videoProdCard]);
+
+  // --- SECTION 6: TESTIMONIALS ---
+  const testimonialsSection   = document.querySelector('.testimonials.section');
+  const testimonialsTitle     = setupReveal(document.querySelector('.testimonials .section__title'), 'reveal-from-top', 0);
+  const testimonialsContainer = setupReveal(document.querySelector('.testimonials__container'), 'reveal-from-top', 0.25);
+  registerObserverTarget(testimonialsSection, [testimonialsTitle, testimonialsContainer]);
+
+  // --- SECTION 7: CONTACT & FOOTER ---
+  const contactSection = document.querySelector('#contact');
+  registerObserverTarget(contactSection, [
+    setupReveal(document.querySelector('#contact .section__title'), 'reveal-from-top', 0),
+    setupReveal(document.querySelector('#contact .contact__description'), 'reveal-from-top', 0.15),
+    setupReveal(document.querySelector('#contact .contact__button'), 'reveal-from-top', 0.3),
+    setupReveal(document.querySelector('#contact .contact__info'), 'reveal-from-top', 0.45),
+    setupReveal(document.querySelector('#contact .contact__social'), 'reveal-from-top', 0.6),
+    setupReveal(document.querySelector('#contact .contact__write'), 'reveal-from-top', 0.75),
+  ]);
+
+  const footerSection = document.querySelector('.footer');
+  registerObserverTarget(footerSection, [
+    setupReveal(document.querySelector('.footer__copy'), 'reveal-from-top', 0.1),
+    setupReveal(document.querySelector('.footer__year'), 'reveal-from-top', 0.3),
+  ]);
+
+  /*------------------------------------------------------------------
+    INTERSECTION OBSERVER
+  ------------------------------------------------------------------*/
+  const sectionObserver = new IntersectionObserver((entries, observer) => {
+    entries.forEach((entry) => {
+      if (!entry.isIntersecting) return;
+
+      const match = observedTargets.find((item) => item.triggerEl === entry.target);
+      if (match) {
+        requestAnimationFrame(() => {
+          match.itemsToReveal.forEach(revealElement);
+        });
+      }
+
+      observer.unobserve(entry.target);
+    });
+  }, {
+    root: null,
+    rootMargin: '0px 0px -140px 0px',
+    threshold: 0.08
+  });
+
+  observedTargets.forEach(({ triggerEl }) => {
+    if (triggerEl.classList.contains('footer')) {
+      const footerObserver = new IntersectionObserver((entries, obs) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          const match = observedTargets.find((item) => item.triggerEl === entry.target);
+          if (match) match.itemsToReveal.forEach(revealElement);
+          obs.unobserve(entry.target);
+        });
+      }, { root: null, rootMargin: '0px 0px -20px 0px', threshold: 0.05 });
+
+      footerObserver.observe(triggerEl);
+    } else {
+      sectionObserver.observe(triggerEl);
+    }
+  });
+});

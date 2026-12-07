@@ -1379,18 +1379,19 @@ transition: rotate  .4s ;
   padding-block: 9rem 4rem;
  }
 
- .projects__swiper{
+.projects__swiper {
   padding-bottom: 4rem;
- }
+}
 
- .projects__container{
-  max-width: 1380px;
- }
-.projects__card{
-  width: 440px;
-  padding: 2.5rem;
-  border-radius: 4rem;
+.projects__container {
+  max-width: 1320px;
+  margin-inline: auto;
+}
 
+.projects__card {
+  width: 100%;
+  padding: 2.2rem;
+  border-radius: 3.5rem;
 }
 
 .projects__subtitle, .projects__description{
@@ -1445,30 +1446,40 @@ transition: rotate  .4s ;
   bottom: 2rem;
 }
 
-.testimonials__container{
-  row-gap: 3rem;
+.testimonials__container {
+  position: relative;
+  overflow: hidden;
 }
-.testimonials__container::after, .testimonials__container::before{
+
+.testimonials__container::after,
+.testimonials__container::before {
   content: '';
   position: absolute;
   top: 0;
   width: 20%;
   height: 100%;
-  
+  z-index: 2;
+  pointer-events: none;
 }
-.testimonials__container::after{
+
+/* Left black shadow */
+.testimonials__container::after {
   left: 0;
-  background: linear-gradient(90deg,
-               hsl(0, 0%, 0%) 0%,
-               hsla(0, 0%, 0%, 0) 100%);
+  background: linear-gradient(
+    90deg,
+    hsl(0, 0%, 0%) 0%,
+    hsla(0, 0%, 0%, 0) 100%
+  );
 }
- 
-.testimonials__container::before{
+
+/* Right black shadow */
+.testimonials__container::before {
   right: 0;
-  z-index: 1;
-  background: linear-gradient(90 deg,
-                 hsla(0, 0%, 0%, 0) 0%,
-                   hsl(0, 0%, 0%) 100%);
+  background: linear-gradient(
+    90deg,
+    hsla(0, 0%, 0%, 0) 0%,
+    hsl(0, 0%, 0%) 100%
+  );
 }
 
 .testimonials__card{
@@ -1655,16 +1666,105 @@ body.is-loading {
 }
 
 /* --- HIỆU ỨNG NỘI DUNG WEB XUẤT HIỆN ĂN KHỚP VỚI PRELOADER --- */
-/* Áp dụng cho thẻ Header và Main để website mờ dần và trượt lên hòa nhịp với lúc màn che mở ra */
-.header, .main {
+.header {
   opacity: 0;
-  transform: translateY(30px);
-  transition: opacity 1s ease 0.6s, transform 1s cubic-bezier(0.77, 0, 0.175, 1) 0.6s;
+  transform: translateY(-16px);
+  transition: opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.35s,
+              transform 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.35s;
 }
 
-body.is-loaded .header, body.is-loaded .main {
+.main {
+  opacity: 1;
+}
+
+body.is-loaded .header {
   opacity: 1;
   transform: translateY(0);
+}
+
+/*=============== SCROLL & HERO REVEAL ANIMATION SYSTEM ===============*/
+:root {
+  --reveal-duration: 1.15s;
+  --reveal-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --reveal-distance: 24px;
+}
+
+/* Force Hero elements to be 100% hidden in CSS from the very first paint */
+.home__perfil,
+.home__data,
+.home__info,
+.home__social,
+.home__cv {
+  opacity: 0;
+  visibility: hidden;
+}
+
+/* Base hidden state — lightweight GPU compositing (no layout shift) */
+.reveal-item {
+  opacity: 0;
+  visibility: hidden;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  transition:
+    opacity var(--reveal-duration) var(--reveal-ease) var(--reveal-delay, 0s),
+    transform var(--reveal-duration) var(--reveal-ease) var(--reveal-delay, 0s),
+    visibility 0s linear var(--reveal-delay, 0s);
+}
+
+/* Gentle directional offsets */
+.reveal-from-top {
+  transform: translate3d(0, calc(var(--reveal-distance) * -1), 0);
+}
+
+.reveal-from-bottom {
+  transform: translate3d(0, var(--reveal-distance), 0);
+}
+
+.reveal-from-left {
+  transform: translate3d(calc(var(--reveal-distance) * -1), 0, 0);
+}
+
+.reveal-from-right {
+  transform: translate3d(var(--reveal-distance), 0, 0);
+}
+
+/* Preserve .home__cv rotation on mobile while sliding smoothly */
+.home__cv.reveal-from-top {
+  transform: translate3d(0, calc(var(--reveal-distance) * -1), 0);
+}
+
+/* Active revealed state — 100% opaque and visible */
+.reveal-item.is-revealed {
+  opacity: 1;
+  visibility: visible;
+  transform: translate3d(0, 0, 0);
+}
+
+/* Prevent horizontal scrollbar flash during left/right reveals in About section */
+.about {
+  overflow-x: clip;
+}
+
+/* Accessibility: Respect prefers-reduced-motion */
+@media (prefers-reduced-motion: reduce) {
+  .home__perfil,
+  .home__data,
+  .home__info,
+  .home__social,
+  .home__cv,
+  .reveal-item,
+  .reveal-from-top,
+  .reveal-from-bottom,
+  .reveal-from-left,
+  .reveal-from-right,
+  .header,
+  .main {
+    opacity: 1 !important;
+    visibility: visible !important;
+    transform: none !important;
+    transition: none !important;
+    animation: none !important;
+  }
 }
 /* For 2K resolutions (2048 x 1152, 2048 x 1536) */
 
