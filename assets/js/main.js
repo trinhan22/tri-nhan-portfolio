@@ -129,20 +129,11 @@ tracks.forEach(track => {
 })
 
 
-/*=============== COPY EMAIL IN CONTACT ===============*/
-const copyBtn = document.getElementById('contact-btn'),
-      copyEmail = document.getElementById('contact-email').textContent
+/*=============== SEND EMAIL IN CONTACT ===============*/
+const copyBtn = document.getElementById('contact-btn')
 
 copyBtn.addEventListener('click', () => {
-  // Use the clipboard API to copy text
-  navigator.clipboard.writeText(copyEmail).then(() => {
-    copyBtn.innerHTML = 'Email copied <i class="ri-check-line"></i>'
-
-    // Restore the original text after 2 seconds
-    setTimeout(() => {
-      copyBtn.innerHTML = 'Copy email <i class="ri-file-copy-line"></i>'
-    }, 2000)
-  })
+  window.location.href = 'mailto:ntrinhan712@gmail.com'
 })
 
 
